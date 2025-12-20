@@ -1,4 +1,5 @@
 import 'package:hive/hive.dart';
+part 'habit.g.dart';
 
 @HiveType(typeId: 0)
 class Habit extends HiveObject {
@@ -18,6 +19,6 @@ class Habit extends HiveObject {
     required this.trigger,
     required this.action,
     this.isCompleted = false,
-    required this.lastCompleted,
+    required this.lastCompleted, required DateTime dateCreated,
   });
 }
