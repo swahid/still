@@ -21,7 +21,6 @@ class HabitAdapter extends TypeAdapter<Habit> {
       action: fields[1] as String,
       isCompleted: fields[2] as bool,
       lastCompleted: fields[3] as DateTime,
-      dateCreated: fields[4] as DateTime,
     );
   }
 

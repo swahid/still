@@ -19,6 +19,7 @@ class Habit extends HiveObject {
     required this.trigger,
     required this.action,
     this.isCompleted = false,
-    required this.lastCompleted, required DateTime dateCreated,
+    required this.lastCompleted,
+    dateCreated,
   });
 }
