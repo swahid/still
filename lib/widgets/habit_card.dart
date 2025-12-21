@@ -109,10 +109,10 @@ class _HabitCardState extends State<HabitCard>
                       Padding(
                         padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
-                          '${widget.habit!.getStreak()} day${widget.habit!.getStreak() != 1 ? 's' : ''} 🔥',
+                          '${widget.habit!.getStreak()} day${widget.habit!.getStreak() != 1 ? 's' : ''} 🌿',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.amber[700],
+                            color: const Color(0xFF8FBC8F),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
