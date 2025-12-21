@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/models/habit.dart';
 
 class HabitCard extends StatefulWidget {
   final String trigger;
@@ -8,6 +9,7 @@ class HabitCard extends StatefulWidget {
   final bool isCompleted;
   final VoidCallback onComplete;
   final VoidCallback onTap;
+  final Habit? habit;
 
   const HabitCard({
     super.key,
@@ -16,6 +18,7 @@ class HabitCard extends StatefulWidget {
     required this.onComplete,
     required this.onTap,
     this.isCompleted = false,
+    this.habit,
   });
 
   @override
@@ -102,6 +105,18 @@ class _HabitCardState extends State<HabitCard>
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    if (widget.habit != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8.0),
+                        child: Text(
+                          '${widget.habit!.getStreak()} day${widget.habit!.getStreak() != 1 ? 's' : ''} 🔥',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.amber[700],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ),

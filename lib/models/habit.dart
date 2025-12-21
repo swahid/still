@@ -27,4 +27,31 @@ class Habit extends HiveObject {
   }) {
     this.dateCreated = dateCreated ?? DateTime.now();
   }
+
+  /// Calculate the current streak in days
+  int getStreak() {
+    final today = DateTime(
+      DateTime.now().year,
+      DateTime.now().month,
+      DateTime.now().day,
+    );
+    final lastDate = DateTime(
+      lastCompleted.year,
+      lastCompleted.month,
+      lastCompleted.day,
+    );
+
+    // If last completed is today or yesterday, continue counting back
+    int streak = 0;
+    DateTime current = today;
+
+    while (current == lastDate ||
+        current.difference(lastDate).inDays == streak) {
+      streak++;
+      current = current.subtract(Duration(days: 1));
+      if (current.isBefore(dateCreated)) break;
+    }
+
+    return streak;
+  }
 }

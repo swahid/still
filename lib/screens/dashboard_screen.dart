@@ -328,6 +328,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                               trigger: habit.trigger,
                               action: habit.action,
                               isCompleted: habit.isCompleted,
+                              habit: habit,
                               onComplete: () {
                                 if (!habit.isCompleted) {
                                   setState(() {
