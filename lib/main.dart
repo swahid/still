@@ -16,8 +16,9 @@ void main() async {
   // Note: You'll need to run 'flutter pub run build_runner build' to generate habit.g.dart
   Hive.registerAdapter(HabitAdapter());
 
-  // Open the box. We call it 'habits_box'
+  // Open the boxes
   await Hive.openBox<Habit>('habits_box');
+  await Hive.openBox('settings');
 
   runApp(const StillApp());
 }

@@ -130,6 +130,30 @@ abstract class AppLocalizations {
   /// **'good night.'**
   String get goodNight;
 
+  /// No description provided for @stillMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'the world wakes up.'**
+  String get stillMorning;
+
+  /// No description provided for @stillAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'find your center.'**
+  String get stillAfternoon;
+
+  /// No description provided for @stillEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'the light fades.'**
+  String get stillEvening;
+
+  /// No description provided for @stillNight.
+  ///
+  /// In en, this message translates to:
+  /// **'rest is a habit.'**
+  String get stillNight;
+
   /// No description provided for @newStack.
   ///
   /// In en, this message translates to:

@@ -24,6 +24,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get goodNight => 'good night.';
 
   @override
+  String get stillMorning => 'the world wakes up.';
+
+  @override
+  String get stillAfternoon => 'find your center.';
+
+  @override
+  String get stillEvening => 'the light fades.';
+
+  @override
+  String get stillNight => 'rest is a habit.';
+
+  @override
   String get newStack => 'new stack.';
 
   @override

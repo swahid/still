@@ -160,13 +160,59 @@ class _DashboardScreenState extends State<DashboardScreen>
   String _greeting(BuildContext context) {
     final hour = DateTime.now().hour;
     // Dawn considered 4:00 as start of morning
-    if (hour >= 4 && hour < 12)
+    if (hour >= 4 && hour < 12) {
       return AppLocalizations.of(context)!.goodMorning;
-    if (hour >= 12 && hour < 17)
+    } else if (hour >= 12 && hour < 17) {
       return AppLocalizations.of(context)!.goodAfternoon;
-    if (hour >= 17 && hour < 21)
+    } else if (hour >= 17 && hour < 21) {
       return AppLocalizations.of(context)!.goodEvening;
+    }
     return AppLocalizations.of(context)!.goodNight;
+  }
+
+  Widget _greetingWidget(BuildContext context) {
+    final hour = DateTime.now().hour;
+    String title;
+    String subtitle;
+
+    if (hour >= 4 && hour < 12) {
+      title = AppLocalizations.of(context)!.goodMorning;
+      subtitle = AppLocalizations.of(context)!.stillMorning;
+    } else if (hour >= 12 && hour < 17) {
+      title = AppLocalizations.of(context)!.goodAfternoon;
+      subtitle = AppLocalizations.of(context)!.stillAfternoon;
+    } else if (hour >= 17 && hour < 21) {
+      title = AppLocalizations.of(context)!.goodEvening;
+      subtitle = AppLocalizations.of(context)!.stillEvening;
+    } else {
+      title = AppLocalizations.of(context)!.goodNight;
+      subtitle = AppLocalizations.of(context)!.stillNight;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          key: ValueKey('greeting_$hour'),
+          style: const TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w300,
+            color: Color(0xFF2D2D2D),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          subtitle,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w300,
+            color: Color(0xFF6E6E6E),
+            fontStyle: FontStyle.italic,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -180,18 +226,33 @@ class _DashboardScreenState extends State<DashboardScreen>
               children: [
                 Padding(
                   padding: const EdgeInsets.all(30.0),
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 600),
-                    opacity: _greetingVisible ? 1.0 : 0.0,
-                    child: Text(
-                      _greeting(context),
-                      key: ValueKey(_greeting(context)),
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w300,
-                        color: Color(0xFF2D2D2D),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: AnimatedOpacity(
+                          duration: const Duration(milliseconds: 600),
+                          opacity: _greetingVisible ? 1.0 : 0.0,
+                          child: _greetingWidget(context),
+                        ),
                       ),
-                    ),
+                      ValueListenableBuilder(
+                        valueListenable: Hive.box('settings').listenable(),
+                        builder: (context, Box settings, _) {
+                          final points =
+                              settings.get('leafPoints', defaultValue: 0)
+                                  as int;
+                          return Text(
+                            '$points 🍃',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w400,
+                              color: Color(0xFF6E6E6E),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

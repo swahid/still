@@ -57,6 +57,19 @@ lib/
 └── main.dart        # Initialization (Hive, Firebase, AdMob)
 ```
 
+# The "Still" Core Palette
+
+```
+| Element           | Hue         | Hex Code | Visual  Feeling         |
+|----------------------------------------------------------------------|
+| Primary Accent    | Sage Green  | #8FBC8F  | The leaf, growth, and focus points 🍃                               |
+| Background        | Paper White | #F9F9F9  | Clean, breathable space; not blinding                               |
+| Text (Primary)    | Charcoal    | #2D2D2D  | High contrast for clarity, but softer than pure black               |
+| Text (Secondary)  | Mist Grey   | #A9A9A9  | For “After I…” triggers and completed states                        |
+| Card Surface      | Pure White  | #FFFFFF  | Creates a subtle “lift” from the background                          |
+
+```
+
 ## 📜 Development Guidelines for AI Agents
 When assisting with this project, please adhere to:
 Design Constraint: Avoid borders and heavy shadows. Use whitespace and soft typography.
