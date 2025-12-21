@@ -1,0 +1,35 @@
+goodMorning: "Good morning"
+goodAfternoon: "Good afternoon"
+goodEvening: "Good evening"
+goodNight: "Good night"
+stillMorning: "a quiet morning of small breaths"
+stillAfternoon: "a gentle afternoon to tend your focus"
+stillEvening: "an evening for soft reflection"
+stillNight: "a calm night to rest and carry forward"
+
+# Habit card templates
+afterITemplate: "After I {trigger}"
+iWillTemplate: "I will {action}"
+
+# Add habit screen
+newStack: "New Stack"
+editStack: "Edit Stack"
+afterI: "After I"
+triggerHint: "e.g. pour my morning coffee"
+iWill: "I will"
+actionHint: "e.g. breathe deeply for 1 minute"
+updateStack: "Update"
+saveStack: "Save"
+
+# Dashboard
+stackCompleted: "Stack completed"
+stackRemoved: "Stack removed"
+
+# Alerts
+streakGuardTitle: "Streak Guard"
+streakGuardRestorePrompt: "Looks like your streak may have been broken. Spend {cost} 🍃 to restore it?"
+streakGuardNotEnough: "Your streak may have been broken. Restore for {cost} 🍃 (not enough leaves)."
+keepIt: "Keep it"
+restore: "Restore ({cost} 🍃)"
+streakRestored: "Streak restored"
+notEnoughLeaves: "Not enough leaves"

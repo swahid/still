@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
-import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/services/text_service.dart';
 import '../models/habit.dart';
 
 class AddHabitScreen extends StatefulWidget {
@@ -76,22 +76,22 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
           children: [
             Text(
               widget.habit != null
-                  ? AppLocalizations.of(context)!.editStack
-                  : AppLocalizations.of(context)!.newStack,
+                  ? TextService.get('editStack')
+                  : TextService.get('newStack'),
               style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
             ),
             const SizedBox(height: 40),
 
             // Trigger Input
             Text(
-              AppLocalizations.of(context)!.afterI,
+              TextService.get('afterI'),
               style: TextStyle(color: Colors.grey[500]),
             ),
             TextField(
               controller: _triggerController,
               autofocus: true,
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.triggerHint,
+                hintText: TextService.get('triggerHint'),
                 border: InputBorder.none,
                 hintStyle: const TextStyle(color: Color(0xFFD1D1D1)),
               ),
@@ -102,13 +102,13 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
             // Action Input
             Text(
-              AppLocalizations.of(context)!.iWill,
+              TextService.get('iWill'),
               style: TextStyle(color: Colors.grey[500]),
             ),
             TextField(
               controller: _actionController,
               decoration: InputDecoration(
-                hintText: AppLocalizations.of(context)!.actionHint,
+                hintText: TextService.get('actionHint'),
                 border: InputBorder.none,
                 hintStyle: const TextStyle(color: Color(0xFFD1D1D1)),
               ),
@@ -132,8 +132,8 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                   ),
                   child: Text(
                     widget.habit != null
-                        ? AppLocalizations.of(context)!.updateStack
-                        : AppLocalizations.of(context)!.saveStack,
+                        ? TextService.get('updateStack')
+                        : TextService.get('saveStack'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,

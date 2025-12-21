@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/services/text_service.dart';
 import 'package:still/models/habit.dart';
 
 class HabitCard extends StatefulWidget {
@@ -90,14 +90,14 @@ class _HabitCardState extends State<HabitCard> with TickerProviderStateMixin {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    AppLocalizations.of(
-                      context,
-                    )!.afterITemplate(widget.trigger),
+                    TextService.get('afterITemplate', {
+                      'trigger': widget.trigger,
+                    }),
                     style: TextStyle(color: Colors.grey[500], fontSize: 14),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    AppLocalizations.of(context)!.iWillTemplate(widget.action),
+                    TextService.get('iWillTemplate', {'action': widget.action}),
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w500,

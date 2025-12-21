@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/screens/dashboard_screen.dart';
-import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/services/text_service.dart';
 import 'models/habit.dart';
 
 void main() async {
@@ -19,6 +18,7 @@ void main() async {
   // Open the boxes
   await Hive.openBox<Habit>('habits_box');
   await Hive.openBox('settings');
+  await TextService.init();
 
   runApp(const StillApp());
 }
@@ -36,13 +36,7 @@ class StillApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF9F9F9),
         useMaterial3: true,
       ),
-      localizationsDelegates: const [
-        AppLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('en'), Locale('es'), Locale('fr')],
+      // Texts are loaded from assets/strings.yaml via TextService
       home: const DashboardScreen(),
     );
   }

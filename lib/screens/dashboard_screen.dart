@@ -5,7 +5,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/models/habit.dart';
 import 'package:still/screens/add_habit_screen.dart';
 import 'package:still/widgets/habit_card.dart';
-import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/services/text_service.dart';
 import 'package:still/services/habit_service.dart';
 import 'package:still/widgets/morning_mist.dart';
 
@@ -161,13 +161,13 @@ class _DashboardScreenState extends State<DashboardScreen>
     final hour = DateTime.now().hour;
     // Dawn considered 4:00 as start of morning
     if (hour >= 4 && hour < 12) {
-      return AppLocalizations.of(context)!.goodMorning;
+      return TextService.get('goodMorning');
     } else if (hour >= 12 && hour < 17) {
-      return AppLocalizations.of(context)!.goodAfternoon;
+      return TextService.get('goodAfternoon');
     } else if (hour >= 17 && hour < 21) {
-      return AppLocalizations.of(context)!.goodEvening;
+      return TextService.get('goodEvening');
     }
-    return AppLocalizations.of(context)!.goodNight;
+    return TextService.get('goodNight');
   }
 
   Widget _greetingWidget(BuildContext context) {
@@ -176,17 +176,17 @@ class _DashboardScreenState extends State<DashboardScreen>
     String subtitle;
 
     if (hour >= 4 && hour < 12) {
-      title = AppLocalizations.of(context)!.goodMorning;
-      subtitle = AppLocalizations.of(context)!.stillMorning;
+      title = TextService.get('goodMorning');
+      subtitle = TextService.get('stillMorning');
     } else if (hour >= 12 && hour < 17) {
-      title = AppLocalizations.of(context)!.goodAfternoon;
-      subtitle = AppLocalizations.of(context)!.stillAfternoon;
+      title = TextService.get('goodAfternoon');
+      subtitle = TextService.get('stillAfternoon');
     } else if (hour >= 17 && hour < 21) {
-      title = AppLocalizations.of(context)!.goodEvening;
-      subtitle = AppLocalizations.of(context)!.stillEvening;
+      title = TextService.get('goodEvening');
+      subtitle = TextService.get('stillEvening');
     } else {
-      title = AppLocalizations.of(context)!.goodNight;
-      subtitle = AppLocalizations.of(context)!.stillNight;
+      title = TextService.get('goodNight');
+      subtitle = TextService.get('stillNight');
     }
 
     return Column(
@@ -282,9 +282,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      AppLocalizations.of(
-                                        context,
-                                      )!.stackCompleted,
+                                      TextService.get('stackCompleted'),
                                     ),
                                     duration: const Duration(seconds: 2),
                                   ),
@@ -297,9 +295,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
-                                      AppLocalizations.of(
-                                        context,
-                                      )!.stackRemoved,
+                                      TextService.get('stackRemoved'),
                                     ),
                                     duration: const Duration(seconds: 2),
                                   ),
