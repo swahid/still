@@ -340,17 +340,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   HabitService.addPoints(10);
                                 }
                               },
-                              onTap: () {
-                                if (!habit.isCompleted) {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) =>
-                                          AddHabitScreen(habit: habit),
-                                    ),
-                                  );
-                                }
-                              },
                             ),
                           );
                         },
