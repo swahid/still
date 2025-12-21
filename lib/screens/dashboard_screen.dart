@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/models/habit.dart';
 import 'package:still/screens/add_habit_screen.dart';
 import 'package:still/widgets/habit_card.dart';
 import 'package:still/l10n/gen_l10n/app_localizations.dart';
+import 'package:still/services/habit_service.dart';
+import 'package:still/widgets/morning_mist.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -16,6 +20,9 @@ class _DashboardScreenState extends State<DashboardScreen>
     with WidgetsBindingObserver {
   late Box<Habit> habitBox;
   bool _greetingVisible = false;
+  bool _showMist = false;
+  List<Habit> _pendingResets = [];
+  Completer<void>? _mistCompleter;
 
   @override
   void initState() {
@@ -27,6 +34,8 @@ class _DashboardScreenState extends State<DashboardScreen>
     _greetingVisible = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       setState(() => _greetingVisible = true);
+      // After initial greeting animation, check for dawn reset
+      _maybeRunDawnReset();
     });
 
     // Day 1: Add a dummy habit if the box is empty so you have something to see
@@ -53,8 +62,48 @@ class _DashboardScreenState extends State<DashboardScreen>
     if (state == AppLifecycleState.resumed) {
       // brief reset to re-run greeting animation
       _animateGreeting();
+      // When app resumes, check for possible dawn reset
+      _maybeRunDawnReset();
     }
     super.didChangeAppLifecycleState(state);
+  }
+
+  Future<void> _maybeRunDawnReset() async {
+    try {
+      final result = HabitService.checkDawnReset(habitBox);
+      if (result.toReset.isEmpty) return;
+
+      _pendingResets = result.toReset;
+      _mistCompleter = Completer<void>();
+      setState(() => _showMist = true);
+
+      // Wait for mist animation to signal completion (or timeout)
+      await _mistCompleter!.future.timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
+
+      // Apply resets: set isCompleted=false and save
+      for (var h in _pendingResets) {
+        h.isCompleted = false;
+        h.save();
+      }
+
+      HabitService.recordDawnReset();
+      setState(() {
+        _pendingResets = [];
+        _showMist = false;
+        _mistCompleter = null;
+      });
+
+      if (result.streakBroken) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Streak updated')));
+      }
+    } catch (e) {
+      // ignore errors here — we don't want to crash on dawn checks
+    }
   }
 
   void _animateGreeting() async {
@@ -79,120 +128,137 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(30.0),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 600),
-                opacity: _greetingVisible ? 1.0 : 0.0,
-                child: Text(
-                  _greeting(context),
-                  key: ValueKey(_greeting(context)),
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w300,
-                    color: Color(0xFF2D2D2D),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(30.0),
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 600),
+                    opacity: _greetingVisible ? 1.0 : 0.0,
+                    child: Text(
+                      _greeting(context),
+                      key: ValueKey(_greeting(context)),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w300,
+                        color: Color(0xFF2D2D2D),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: habitBox.listenable(),
-                builder: (context, Box<Habit> box, _) {
-                  return ListView.builder(
-                    itemCount: box.length,
-                    itemBuilder: (context, index) {
-                      final habit = box.getAt(index);
-                      if (habit == null) return const SizedBox.shrink();
+                Expanded(
+                  child: ValueListenableBuilder(
+                    valueListenable: habitBox.listenable(),
+                    builder: (context, Box<Habit> box, _) {
+                      return ListView.builder(
+                        itemCount: box.length,
+                        itemBuilder: (context, index) {
+                          final habit = box.getAt(index);
+                          if (habit == null) return const SizedBox.shrink();
 
-                      return Dismissible(
-                        key: Key('habit_$index'),
-                        direction: DismissDirection.horizontal,
-                        confirmDismiss: (direction) async {
-                          if (direction == DismissDirection.startToEnd) {
-                            // Swipe right: mark complete but do not remove
-                            setState(() {
-                              habit.isCompleted = true;
-                              habit.save();
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(context)!.stackCompleted,
-                                ),
-                                duration: const Duration(seconds: 2),
+                          return Dismissible(
+                            key: Key('habit_$index'),
+                            direction: DismissDirection.horizontal,
+                            confirmDismiss: (direction) async {
+                              if (direction == DismissDirection.startToEnd) {
+                                // Swipe right: mark complete but do not remove
+                                setState(() {
+                                  habit.isCompleted = true;
+                                  habit.save();
+                                });
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.stackCompleted,
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                                return false; // Cancel the dismiss (keeps item)
+                              }
+                              // For endToStart (swipe left) allow dismissal
+                              return true;
+                            },
+                            onDismissed: (direction) {
+                              if (direction == DismissDirection.endToStart) {
+                                // Swipe left: Delete
+                                habit.delete();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      AppLocalizations.of(
+                                        context,
+                                      )!.stackRemoved,
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
+                            background: Container(
+                              alignment: Alignment.centerLeft,
+                              padding: const EdgeInsets.only(left: 30),
+                              color: Colors.green[50],
+                              child: const Icon(
+                                Icons.check_circle_outline,
+                                color: Colors.green,
                               ),
-                            );
-                            return false; // Cancel the dismiss (keeps item)
-                          }
-                          // For endToStart (swipe left) allow dismissal
-                          return true;
-                        },
-                        onDismissed: (direction) {
-                          if (direction == DismissDirection.endToStart) {
-                            // Swipe left: Delete
-                            habit.delete();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  AppLocalizations.of(context)!.stackRemoved,
-                                ),
-                                duration: const Duration(seconds: 2),
+                            ),
+                            secondaryBackground: Container(
+                              alignment: Alignment.centerRight,
+                              padding: const EdgeInsets.only(right: 30),
+                              color: Colors.red[50],
+                              child: const Icon(
+                                Icons.delete_outline,
+                                color: Colors.redAccent,
                               ),
-                            );
-                          }
+                            ),
+                            child: HabitCard(
+                              trigger: habit.trigger,
+                              action: habit.action,
+                              isCompleted: habit.isCompleted,
+                              onComplete: () {
+                                if (!habit.isCompleted) {
+                                  setState(() {
+                                    habit.isCompleted = true;
+                                    habit.save();
+                                  });
+                                }
+                              },
+                              onTap: () {
+                                if (!habit.isCompleted) {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          AddHabitScreen(habit: habit),
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          );
                         },
-                        background: Container(
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.only(left: 30),
-                          color: Colors.green[50],
-                          child: const Icon(
-                            Icons.check_circle_outline,
-                            color: Colors.green,
-                          ),
-                        ),
-                        secondaryBackground: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 30),
-                          color: Colors.red[50],
-                          child: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.redAccent,
-                          ),
-                        ),
-                        child: HabitCard(
-                          trigger: habit.trigger,
-                          action: habit.action,
-                          isCompleted: habit.isCompleted,
-                          onComplete: () {
-                            if (!habit.isCompleted) {
-                              setState(() {
-                                habit.isCompleted = true;
-                                habit.save();
-                              });
-                            }
-                          },
-                          onTap: () {
-                            if (!habit.isCompleted) {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) =>
-                                      AddHabitScreen(habit: habit),
-                                ),
-                              );
-                            }
-                          },
-                        ),
                       );
                     },
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
+            if (_showMist)
+              Positioned.fill(
+                child: MorningMist(
+                  onComplete: () {
+                    if (!(_mistCompleter?.isCompleted ?? true))
+                      _mistCompleter?.complete();
+                  },
+                ),
+              ),
           ],
         ),
       ),
