@@ -42,12 +42,35 @@ class _HabitCardState extends State<HabitCard>
         widget.onComplete();
       }
     });
+    // If the habit is already completed, reflect that in local state
+    _isFinished = widget.isCompleted;
+    if (_isFinished) {
+      // show full progress visually
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HabitCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Sync local finished state if parent updates completion
+    if (widget.isCompleted && !_isFinished) {
+      setState(() {
+        _isFinished = true;
+        _controller.value = 1.0;
+      });
+    } else if (!widget.isCompleted && _isFinished) {
+      setState(() {
+        _isFinished = false;
+        _controller.value = 0.0;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: widget.onTap,
+      onTap: widget.isCompleted ? null : widget.onTap,
       child: Opacity(
         opacity: widget.isCompleted ? 0.5 : 1.0,
         child: Container(
@@ -82,30 +105,48 @@ class _HabitCardState extends State<HabitCard>
                   ],
                 ),
               ),
-              GestureDetector(
-                onLongPressStart: (_) =>
-                    _isFinished ? null : _controller.forward(),
-                onLongPressEnd: (_) =>
-                    _isFinished ? null : _controller.reverse(),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      value: _controller.value,
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFF8FBC8F),
+              // Right-side control: either a static check for completed
+              // or the interactive long-press progress for completing
+              widget.isCompleted || _isFinished
+                  ? Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.green[50],
                       ),
-                      backgroundColor: Colors.grey[200],
+                      child: const Icon(
+                        Icons.check,
+                        color: Color(0xFF8FBC8F),
+                        size: 28,
+                      ),
+                    )
+                  : GestureDetector(
+                      onLongPressStart: (_) => _controller.forward(),
+                      onLongPressEnd: (_) => _controller.reverse(),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: CircularProgressIndicator(
+                              value: _controller.value,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                Color(0xFF8FBC8F),
+                              ),
+                              backgroundColor: Colors.grey[200],
+                            ),
+                          ),
+                          Icon(
+                            _isFinished ? Icons.check : Icons.fingerprint,
+                            color: _isFinished
+                                ? const Color(0xFF8FBC8F)
+                                : Colors.grey[400],
+                          ),
+                        ],
+                      ),
                     ),
-                    Icon(
-                      _isFinished ? Icons.check : Icons.fingerprint,
-                      color: _isFinished
-                          ? const Color(0xFF8FBC8F)
-                          : Colors.grey[400],
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),

@@ -63,18 +63,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
                       return Dismissible(
                         key: Key('habit_$index'),
-                        direction: DismissDirection.endToStart,
-                        onDismissed: (direction) {
-                          // Swipe left: Delete
-                          habit.delete();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(
-                                AppLocalizations.of(context)!.stackRemoved,
+                        direction: DismissDirection.horizontal,
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.startToEnd) {
+                            // Swipe right: mark complete but do not remove
+                            setState(() {
+                              habit.isCompleted = true;
+                              habit.save();
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppLocalizations.of(context)!.stackCompleted,
+                                ),
+                                duration: const Duration(seconds: 2),
                               ),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
+                            );
+                            return false; // Cancel the dismiss (keeps item)
+                          }
+                          // For endToStart (swipe left) allow dismissal
+                          return true;
+                        },
+                        onDismissed: (direction) {
+                          if (direction == DismissDirection.endToStart) {
+                            // Swipe left: Delete
+                            habit.delete();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  AppLocalizations.of(context)!.stackRemoved,
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          }
                         },
                         background: Container(
                           alignment: Alignment.centerLeft,
@@ -94,39 +116,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             color: Colors.redAccent,
                           ),
                         ),
-                        child: GestureDetector(
-                          onHorizontalDragEnd: (details) {
-                            // Swipe right to mark complete
-                            if (details.primaryVelocity! > 0) {
+                        child: HabitCard(
+                          trigger: habit.trigger,
+                          action: habit.action,
+                          isCompleted: habit.isCompleted,
+                          onComplete: () {
+                            if (!habit.isCompleted) {
                               setState(() {
                                 habit.isCompleted = true;
                                 habit.save();
                               });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    AppLocalizations.of(
-                                      context,
-                                    )!.stackCompleted,
-                                  ),
-                                  duration: const Duration(seconds: 2),
-                                ),
-                              );
                             }
                           },
-                          child: HabitCard(
-                            trigger: habit.trigger,
-                            action: habit.action,
-                            isCompleted: habit.isCompleted,
-                            onComplete: () {
-                              if (!habit.isCompleted) {
-                                setState(() {
-                                  habit.isCompleted = true;
-                                  habit.save();
-                                });
-                              }
-                            },
-                            onTap: () {
+                          onTap: () {
+                            if (!habit.isCompleted) {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -134,8 +137,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       AddHabitScreen(habit: habit),
                                 ),
                               );
-                            },
-                          ),
+                            }
+                          },
                         ),
                       );
                     },
