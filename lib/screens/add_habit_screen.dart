@@ -1,33 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
+import 'package:still/l10n/gen_l10n/app_localizations.dart';
 import '../models/habit.dart';
 
 class AddHabitScreen extends StatefulWidget {
-  const AddHabitScreen({super.key});
+  final Habit? habit;
+
+  const AddHabitScreen({super.key, this.habit});
 
   @override
   State<AddHabitScreen> createState() => _AddHabitScreenState();
 }
 
 class _AddHabitScreenState extends State<AddHabitScreen> {
-  final TextEditingController _triggerController = TextEditingController();
-  final TextEditingController _actionController = TextEditingController();
+  late TextEditingController _triggerController;
+  late TextEditingController _actionController;
+
+  @override
+  void initState() {
+    super.initState();
+    _triggerController = TextEditingController(
+      text: widget.habit?.trigger ?? "",
+    );
+    _actionController = TextEditingController(text: widget.habit?.action ?? "");
+  }
+
+  @override
+  void dispose() {
+    _triggerController.dispose();
+    _actionController.dispose();
+    super.dispose();
+  }
 
   void _saveHabit() {
     if (_triggerController.text.isNotEmpty &&
         _actionController.text.isNotEmpty) {
-      final newHabit = Habit(
-        trigger: _triggerController.text.trim(),
-        action: _actionController.text.trim(),
-        dateCreated: DateTime.now(),
-        lastCompleted: DateTime.now(),
-      );
+      if (widget.habit != null) {
+        // EDIT MODE
+        widget.habit!.trigger = _triggerController.text.trim();
+        widget.habit!.action = _actionController.text.trim();
+        widget.habit!.save();
+      } else {
+        // ADD MODE
+        final newHabit = Habit(
+          trigger: _triggerController.text.trim(),
+          action: _actionController.text.trim(),
+          dateCreated: DateTime.now(),
+          lastCompleted: DateTime.now(),
+        );
 
-      // Save to Hive
-      final habitBox = Hive.box<Habit>('habits_box');
-      habitBox.add(newHabit);
+        final habitBox = Hive.box<Habit>('habits_box');
+        habitBox.add(newHabit);
+      }
 
-      Navigator.pop(context); // Go back to Dashboard
+      Navigator.pop(context);
     }
   }
 
@@ -48,21 +74,26 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "new stack.",
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
+            Text(
+              widget.habit != null
+                  ? AppLocalizations.of(context)!.editStack
+                  : AppLocalizations.of(context)!.newStack,
+              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w300),
             ),
             const SizedBox(height: 40),
 
             // Trigger Input
-            Text("After I...", style: TextStyle(color: Colors.grey[500])),
+            Text(
+              AppLocalizations.of(context)!.afterI,
+              style: TextStyle(color: Colors.grey[500]),
+            ),
             TextField(
               controller: _triggerController,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: "pour my tea",
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)!.triggerHint,
                 border: InputBorder.none,
-                hintStyle: TextStyle(color: Color(0xFFD1D1D1)),
+                hintStyle: const TextStyle(color: Color(0xFFD1D1D1)),
               ),
               style: const TextStyle(fontSize: 20),
             ),
@@ -70,13 +101,16 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
             const SizedBox(height: 30),
 
             // Action Input
-            Text("I will...", style: TextStyle(color: Colors.grey[500])),
+            Text(
+              AppLocalizations.of(context)!.iWill,
+              style: TextStyle(color: Colors.grey[500]),
+            ),
             TextField(
               controller: _actionController,
-              decoration: const InputDecoration(
-                hintText: "meditate for 2 minutes",
+              decoration: InputDecoration(
+                hintText: AppLocalizations.of(context)!.actionHint,
                 border: InputBorder.none,
-                hintStyle: TextStyle(color: Color(0xFFD1D1D1)),
+                hintStyle: const TextStyle(color: Color(0xFFD1D1D1)),
               ),
               style: const TextStyle(fontSize: 20),
             ),
@@ -96,9 +130,11 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
                     color: const Color(0xFF8FBC8F),
                     borderRadius: BorderRadius.circular(30),
                   ),
-                  child: const Text(
-                    "Save Stack",
-                    style: TextStyle(
+                  child: Text(
+                    widget.habit != null
+                        ? AppLocalizations.of(context)!.updateStack
+                        : AppLocalizations.of(context)!.saveStack,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
                     ),

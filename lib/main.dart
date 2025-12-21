@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/screens/dashboard_screen.dart';
+import 'package:still/l10n/gen_l10n/app_localizations.dart';
 import 'models/habit.dart';
 
 void main() async {
@@ -33,6 +35,13 @@ class StillApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF9F9F9),
         useMaterial3: true,
       ),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('en'), Locale('es'), Locale('fr')],
       home: const DashboardScreen(),
     );
   }

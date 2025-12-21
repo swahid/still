@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/models/habit.dart';
 import 'package:still/screens/add_habit_screen.dart';
 import 'package:still/widgets/habit_card.dart';
+import 'package:still/l10n/gen_l10n/app_localizations.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -39,11 +40,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.all(30.0),
+            Padding(
+              padding: const EdgeInsets.all(30.0),
               child: Text(
-                "good morning.",
-                style: TextStyle(
+                AppLocalizations.of(context)!.goodMorning,
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w300,
                   color: Color(0xFF2D2D2D),
@@ -58,15 +59,84 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     itemCount: box.length,
                     itemBuilder: (context, index) {
                       final habit = box.getAt(index);
-                      return HabitCard(
-                        trigger: habit!.trigger,
-                        action: habit.action,
-                        onComplete: () {
-                          // Update Hive when completed
-                          habit.isCompleted = true;
-                          habit.save();
-                          print("Habit Completed: ${habit.action}");
+                      if (habit == null) return const SizedBox.shrink();
+
+                      return Dismissible(
+                        key: Key('habit_$index'),
+                        direction: DismissDirection.endToStart,
+                        onDismissed: (direction) {
+                          // Swipe left: Delete
+                          habit.delete();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                AppLocalizations.of(context)!.stackRemoved,
+                              ),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
                         },
+                        background: Container(
+                          alignment: Alignment.centerLeft,
+                          padding: const EdgeInsets.only(left: 30),
+                          color: Colors.green[50],
+                          child: const Icon(
+                            Icons.check_circle_outline,
+                            color: Colors.green,
+                          ),
+                        ),
+                        secondaryBackground: Container(
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 30),
+                          color: Colors.red[50],
+                          child: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.redAccent,
+                          ),
+                        ),
+                        child: GestureDetector(
+                          onHorizontalDragEnd: (details) {
+                            // Swipe right to mark complete
+                            if (details.primaryVelocity! > 0) {
+                              setState(() {
+                                habit.isCompleted = true;
+                                habit.save();
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    AppLocalizations.of(
+                                      context,
+                                    )!.stackCompleted,
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                          child: HabitCard(
+                            trigger: habit.trigger,
+                            action: habit.action,
+                            isCompleted: habit.isCompleted,
+                            onComplete: () {
+                              if (!habit.isCompleted) {
+                                setState(() {
+                                  habit.isCompleted = true;
+                                  habit.save();
+                                });
+                              }
+                            },
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      AddHabitScreen(habit: habit),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                       );
                     },
                   );

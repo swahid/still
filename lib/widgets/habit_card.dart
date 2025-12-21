@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:still/l10n/gen_l10n/app_localizations.dart';
 
 class HabitCard extends StatefulWidget {
   final String trigger;
   final String action;
+  final bool isCompleted;
   final VoidCallback onComplete;
+  final VoidCallback onTap;
 
   const HabitCard({
     super.key,
     required this.trigger,
     required this.action,
     required this.onComplete,
+    required this.onTap,
+    this.isCompleted = false,
   });
 
   @override
@@ -41,57 +46,69 @@ class _HabitCardState extends State<HabitCard>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "After I ${widget.trigger}...",
-                  style: TextStyle(color: Colors.grey[500], fontSize: 14),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  "I will ${widget.action}",
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+    return GestureDetector(
+      onTap: widget.onTap,
+      child: Opacity(
+        opacity: widget.isCompleted ? 0.5 : 1.0,
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
           ),
-          GestureDetector(
-            onLongPressStart: (_) => _isFinished ? null : _controller.forward(),
-            onLongPressEnd: (_) => _isFinished ? null : _controller.reverse(),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                CircularProgressIndicator(
-                  value: _controller.value,
-                  valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFF8FBC8F),
-                  ),
-                  backgroundColor: Colors.grey[200],
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(
+                        context,
+                      )!.afterITemplate(widget.trigger),
+                      style: TextStyle(color: Colors.grey[500], fontSize: 14),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      AppLocalizations.of(
+                        context,
+                      )!.iWillTemplate(widget.action),
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-                Icon(
-                  _isFinished ? Icons.check : Icons.fingerprint,
-                  color: _isFinished
-                      ? const Color(0xFF8FBC8F)
-                      : Colors.grey[400],
+              ),
+              GestureDetector(
+                onLongPressStart: (_) =>
+                    _isFinished ? null : _controller.forward(),
+                onLongPressEnd: (_) =>
+                    _isFinished ? null : _controller.reverse(),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: _controller.value,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color(0xFF8FBC8F),
+                      ),
+                      backgroundColor: Colors.grey[200],
+                    ),
+                    Icon(
+                      _isFinished ? Icons.check : Icons.fingerprint,
+                      color: _isFinished
+                          ? const Color(0xFF8FBC8F)
+                          : Colors.grey[400],
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

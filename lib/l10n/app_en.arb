@@ -1,0 +1,32 @@
+{
+  "appTitle": "Still",
+  "goodMorning": "good morning.",
+  "newStack": "new stack.",
+  "editStack": "edit stack.",
+  "afterI": "After I...",
+  "iWill": "I will...",
+  "triggerHint": "pour my tea",
+  "actionHint": "meditate for 2 minutes",
+  "saveStack": "Save Stack",
+  "updateStack": "Update Stack",
+  "stackRemoved": "stack removed.",
+  "stackCompleted": "stack completed.",
+  "afterITemplate": "After I {trigger}...",
+  "@afterITemplate": {
+    "description": "Template for displaying the trigger in habit card",
+    "placeholders": {
+      "trigger": {
+        "type": "String"
+      }
+    }
+  },
+  "iWillTemplate": "I will {action}",
+  "@iWillTemplate": {
+    "description": "Template for displaying the action in habit card",
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  }
+}

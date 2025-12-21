@@ -15,11 +15,16 @@ class Habit extends HiveObject {
   @HiveField(3)
   DateTime lastCompleted;
 
+  @HiveField(4)
+  late DateTime dateCreated;
+
   Habit({
     required this.trigger,
     required this.action,
     this.isCompleted = false,
     required this.lastCompleted,
-    dateCreated,
-  });
+    DateTime? dateCreated,
+  }) {
+    this.dateCreated = dateCreated ?? DateTime.now();
+  }
 }
