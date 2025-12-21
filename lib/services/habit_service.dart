@@ -79,4 +79,27 @@ class HabitService {
       h.save();
     }
   }
+
+  /// Points (leaf) helpers stored in a simple 'settings' box.
+  static int getPoints() {
+    final Box settings = Hive.box('settings');
+    return settings.get('leafPoints', defaultValue: 0) as int;
+  }
+
+  static void addPoints(int amount) {
+    final Box settings = Hive.box('settings');
+    final int current = settings.get('leafPoints', defaultValue: 0) as int;
+    settings.put('leafPoints', current + amount);
+  }
+
+  /// Attempts to consume points. Returns true if successful.
+  static bool consumePoints(int amount) {
+    final Box settings = Hive.box('settings');
+    final int current = settings.get('leafPoints', defaultValue: 0) as int;
+    if (current >= amount) {
+      settings.put('leafPoints', current - amount);
+      return true;
+    }
+    return false;
+  }
 }

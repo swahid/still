@@ -106,6 +106,51 @@ class _DashboardScreenState extends State<DashboardScreen>
     }
   }
 
+  Future<void> _showStreakGuardDialog() async {
+    final cost = 100;
+    final points = HabitService.getPoints();
+
+    final restore = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Streak Guard'),
+          content: Text(
+            points >= cost
+                ? 'Looks like your streak may have been broken. Spend $cost 🍃 to restore it?'
+                : 'Your streak may have been broken. Restore for $cost 🍃 (not enough leaves).',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Keep it'),
+            ),
+            TextButton(
+              onPressed: points >= cost
+                  ? () => Navigator.of(context).pop(true)
+                  : null,
+              child: Text('Restore ($cost 🍃)'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (restore == true) {
+      final ok = HabitService.consumePoints(cost);
+      if (ok) {
+        HabitService.restoreStreakForHabits(_pendingResets);
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Streak restored')));
+      } else {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Not enough leaves')));
+      }
+    }
+  }
+
   void _animateGreeting() async {
     setState(() => _greetingVisible = false);
     await Future.delayed(const Duration(milliseconds: 180));
