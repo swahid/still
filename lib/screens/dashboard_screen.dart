@@ -287,12 +287,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 );
                                 return false; // Cancel the dismiss (keeps item)
                               }
-                              // For endToStart (swipe left) allow dismissal
-                              return true;
-                            },
-                            onDismissed: (direction) {
+                              // For endToStart (swipe left): delete and allow dismissal
                               if (direction == DismissDirection.endToStart) {
-                                // Swipe left: Delete
                                 habit.delete();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
@@ -305,6 +301,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   ),
                                 );
                               }
+                              return true;
                             },
                             background: Container(
                               alignment: Alignment.centerLeft,
