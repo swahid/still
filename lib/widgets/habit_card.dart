@@ -74,7 +74,8 @@ class _HabitCardState extends State<HabitCard> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
+    // Build the visual card content
+    final cardContent = Opacity(
       opacity: widget.isCompleted ? 0.5 : 1.0,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
@@ -119,7 +120,7 @@ class _HabitCardState extends State<HabitCard> with TickerProviderStateMixin {
               ),
             ),
             // Right-side control: either a static check for completed
-            // or the interactive long-press progress for completing
+            // or the interactive progress indicator for completing
             widget.isCompleted || _isFinished
                 ? Container(
                     width: 48,
@@ -134,68 +135,76 @@ class _HabitCardState extends State<HabitCard> with TickerProviderStateMixin {
                       size: 28,
                     ),
                   )
-                : GestureDetector(
-                    onLongPressStart: (_) {
-                      _scaleController.forward();
-                      _controller.forward();
-                    },
-                    onLongPressEnd: (_) {
-                      _scaleController.reverse();
-                      _controller.reverse();
-                    },
-                    child: AnimatedBuilder(
-                      animation: Listenable.merge([
-                        _controller,
-                        _scaleController,
-                      ]),
-                      builder: (context, child) {
-                        final scale = 1.0 + (_scaleController.value * 0.3);
-                        return Transform.scale(
-                          scale: scale,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Container(
-                                width: 48,
-                                height: 48,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color.lerp(
-                                    Colors.grey[100],
-                                    const Color(0xFF8FBC8F),
-                                    _controller.value,
-                                  ),
+                : AnimatedBuilder(
+                    animation: Listenable.merge([
+                      _controller,
+                      _scaleController,
+                    ]),
+                    builder: (context, child) {
+                      final scale = 1.0 + (_scaleController.value * 0.3);
+                      return Transform.scale(
+                        scale: scale,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color.lerp(
+                                  Colors.grey[100],
+                                  const Color(0xFF8FBC8F),
+                                  _controller.value,
                                 ),
                               ),
-                              SizedBox(
-                                width: 48,
-                                height: 48,
-                                child: CircularProgressIndicator(
-                                  value: _controller.value,
-                                  valueColor:
-                                      const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFF8FBC8F),
-                                      ),
-                                  backgroundColor: Colors.transparent,
+                            ),
+                            SizedBox(
+                              width: 48,
+                              height: 48,
+                              child: CircularProgressIndicator(
+                                value: _controller.value,
+                                valueColor: const AlwaysStoppedAnimation<Color>(
+                                  Color(0xFF8FBC8F),
                                 ),
+                                backgroundColor: Colors.transparent,
                               ),
-                              Icon(
-                                Icons.fingerprint,
-                                color: _controller.value > 0.5
-                                    ? Colors.white
-                                    : Colors.grey[400],
-                                size: 20,
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
+                            ),
+                            Icon(
+                              Icons.fingerprint,
+                              color: _controller.value > 0.5
+                                  ? Colors.white
+                                  : Colors.grey[400],
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
           ],
         ),
       ),
     );
+
+    // If the card is active, allow long-press on the whole card to trigger
+    // the same completion animation as the icon. This won't interfere with
+    // Dismissible swipe gestures since it's an inner gesture.
+    if (!widget.isCompleted && !_isFinished) {
+      return GestureDetector(
+        onLongPressStart: (_) {
+          _scaleController.forward();
+          _controller.forward();
+        },
+        onLongPressEnd: (_) {
+          _scaleController.reverse();
+          _controller.reverse();
+        },
+        child: cardContent,
+      );
+    }
+
+    return cardContent;
   }
 
   @override

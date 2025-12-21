@@ -259,39 +259,44 @@ class _DashboardScreenState extends State<DashboardScreen>
                   child: ValueListenableBuilder(
                     valueListenable: habitBox.listenable(),
                     builder: (context, Box<Habit> box, _) {
+                      final habits = box.values.cast<Habit>().toList();
+                      // Put active (not completed) habits first, then completed ones
+                      habits.sort((a, b) {
+                        if (a.isCompleted == b.isCompleted) return 0;
+                        return a.isCompleted ? 1 : -1;
+                      });
+
                       return ListView.builder(
-                        itemCount: box.length,
+                        itemCount: habits.length,
                         itemBuilder: (context, index) {
-                          final habit = box.getAt(index);
-                          if (habit == null) return const SizedBox.shrink();
+                          final habit = habits[index];
 
                           return Dismissible(
-                            key: Key('habit_$index'),
+                            key: Key('habit_${habit.key}'),
                             direction: DismissDirection.horizontal,
                             confirmDismiss: (direction) async {
                               if (direction == DismissDirection.startToEnd) {
                                 // Swipe right: mark complete but do not remove
                                 if (!habit.isCompleted) {
-                                  setState(() {
-                                    habit.isCompleted = true;
-                                    habit.lastCompleted = DateTime.now();
-                                    habit.save();
-                                  });
+                                  habit.isCompleted = true;
+                                  habit.lastCompleted = DateTime.now();
+                                  habit.save();
                                   HabitService.addPoints(10);
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      TextService.get('stackCompleted'),
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        TextService.get('stackCompleted'),
+                                      ),
+                                      duration: const Duration(seconds: 2),
                                     ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
+                                  );
+                                }
                                 return false; // Cancel the dismiss (keeps item)
                               }
+
                               // For endToStart (swipe left): delete and allow dismissal
                               if (direction == DismissDirection.endToStart) {
-                                habit.delete();
+                                await habit.delete();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
@@ -300,8 +305,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                                     duration: const Duration(seconds: 2),
                                   ),
                                 );
+                                return true;
                               }
-                              return true;
+
+                              return false;
                             },
                             background: Container(
                               alignment: Alignment.centerLeft,
@@ -328,11 +335,9 @@ class _DashboardScreenState extends State<DashboardScreen>
                               habit: habit,
                               onComplete: () {
                                 if (!habit.isCompleted) {
-                                  setState(() {
-                                    habit.isCompleted = true;
-                                    habit.lastCompleted = DateTime.now();
-                                    habit.save();
-                                  });
+                                  habit.isCompleted = true;
+                                  habit.lastCompleted = DateTime.now();
+                                  habit.save();
                                   HabitService.addPoints(10);
                                 }
                               },

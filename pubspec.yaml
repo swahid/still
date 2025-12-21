@@ -60,7 +60,7 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
 
-  # Enable code generation for existing localization artifacts
+  # Enable code generation for localization artifacts (keeps build stable)
   generate: true
 
   # The following line ensures that the Material Icons font is
