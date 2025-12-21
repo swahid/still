@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "789048339976",
+    "project_id": "still-habit-tracker",
+    "storage_bucket": "still-habit-tracker.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:789048339976:android:b9dbda12461600ee956bbd",
+        "android_client_info": {
+          "package_name": "com.still.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCvWaO91TWd5GEcx-aQkLXEyjigqH7tAzo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
