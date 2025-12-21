@@ -271,10 +271,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                             confirmDismiss: (direction) async {
                               if (direction == DismissDirection.startToEnd) {
                                 // Swipe right: mark complete but do not remove
-                                setState(() {
-                                  habit.isCompleted = true;
-                                  habit.save();
-                                });
+                                if (!habit.isCompleted) {
+                                  setState(() {
+                                    habit.isCompleted = true;
+                                    habit.lastCompleted = DateTime.now();
+                                    habit.save();
+                                  });
+                                  HabitService.addPoints(10);
+                                }
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(
@@ -330,8 +334,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                                 if (!habit.isCompleted) {
                                   setState(() {
                                     habit.isCompleted = true;
+                                    habit.lastCompleted = DateTime.now();
                                     habit.save();
                                   });
+                                  HabitService.addPoints(10);
                                 }
                               },
                               onTap: () {
