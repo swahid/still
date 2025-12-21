@@ -22,13 +22,14 @@ class HabitAdapter extends TypeAdapter<Habit> {
       isCompleted: fields[2] as bool,
       lastCompleted: fields[3] as DateTime,
       dateCreated: fields[4] as DateTime?,
+      totalCompletions: fields[5] as dynamic,
     );
   }
 
   @override
   void write(BinaryWriter writer, Habit obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.trigger)
       ..writeByte(1)
@@ -38,7 +39,9 @@ class HabitAdapter extends TypeAdapter<Habit> {
       ..writeByte(3)
       ..write(obj.lastCompleted)
       ..writeByte(4)
-      ..write(obj.dateCreated);
+      ..write(obj.dateCreated)
+      ..writeByte(5)
+      ..write(obj.totalCompletions);
   }
 
   @override

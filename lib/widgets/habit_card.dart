@@ -207,6 +207,16 @@ class _HabitCardState extends State<HabitCard> with TickerProviderStateMixin {
     return cardContent;
   }
 
+  Widget _getGrowthIcon(int completions) {
+    if (completions < 7) {
+      return const Text("🌱", style: TextStyle(fontSize: 20)); // Seedling
+    } else if (completions < 30) {
+      return const Text("🌿", style: TextStyle(fontSize: 20)); // Plant
+    } else {
+      return const Text("🌳", style: TextStyle(fontSize: 20)); // Tree
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();

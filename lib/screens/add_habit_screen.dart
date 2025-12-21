@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hive/hive.dart';
+import 'package:still/services/notification_service.dart';
 import 'package:still/services/text_service.dart';
 import '../models/habit.dart';
 
@@ -32,7 +33,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
     super.dispose();
   }
 
-  void _saveHabit() {
+  Future<void> _saveHabit() async {
     if (_triggerController.text.isNotEmpty &&
         _actionController.text.isNotEmpty) {
       if (widget.habit != null) {
@@ -51,6 +52,9 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
 
         final habitBox = Hive.box<Habit>('habits_box');
         habitBox.add(newHabit);
+
+        // Reschedule for tomorrow morning automatically
+        NotificationService.scheduleDailyNudge(newHabit);
       }
 
       Navigator.pop(context);

@@ -18,14 +18,19 @@ class Habit extends HiveObject {
   @HiveField(4)
   late DateTime dateCreated;
 
+  @HiveField(5)
+  late int totalCompletions;
+
   Habit({
     required this.trigger,
     required this.action,
     this.isCompleted = false,
     required this.lastCompleted,
     DateTime? dateCreated,
+    totalCompletions,
   }) {
     this.dateCreated = dateCreated ?? DateTime.now();
+    this.totalCompletions = totalCompletions ?? 0;
   }
 
   /// Calculate the current streak in days

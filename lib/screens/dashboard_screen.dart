@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/models/habit.dart';
 import 'package:still/screens/add_habit_screen.dart';
+import 'package:still/services/notification_service.dart';
 import 'package:still/widgets/habit_card.dart';
 import 'package:still/services/text_service.dart';
 import 'package:still/services/habit_service.dart';
@@ -36,6 +37,12 @@ class _DashboardScreenState extends State<DashboardScreen>
       setState(() => _greetingVisible = true);
       // After initial greeting animation, check for dawn reset
       _maybeRunDawnReset();
+    });
+
+    // Listen for notification taps
+    NotificationService.onNotifications.stream.listen((payload) {
+      print("User tapped notification for habit ID: $payload");
+      // You can navigate or trigger a specific animation here
     });
 
     // Day 1: Add a dummy habit if the box is empty so you have something to see
@@ -339,6 +346,12 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   habit.lastCompleted = DateTime.now();
                                   habit.save();
                                   HabitService.addPoints(10);
+
+                                  // OFFLINE SYNC: Cancel today's reminder since it's already done
+                                  NotificationService.cancelNotification(habit.key as int);
+                                  
+                                  // Reschedule for tomorrow morning automatically
+                                  NotificationService.scheduleDailyNudge(habit);
                                 }
                               },
                             ),
