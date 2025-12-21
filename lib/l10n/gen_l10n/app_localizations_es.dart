@@ -15,6 +15,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get goodMorning => 'buenos días.';
 
   @override
+  String get goodAfternoon => 'buenas tardes.';
+
+  @override
+  String get goodEvening => 'buenas noches.';
+
+  @override
+  String get goodNight => 'buenas noches.';
+
+  @override
   String get newStack => 'nuevo stack.';
 
   @override

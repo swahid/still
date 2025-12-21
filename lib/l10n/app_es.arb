@@ -1,6 +1,9 @@
 {
   "appTitle": "Still",
   "goodMorning": "buenos días.",
+  "goodAfternoon": "buenas tardes.",
+  "goodEvening": "buenas noches.",
+  "goodNight": "buenas noches.",
   "newStack": "nuevo stack.",
   "editStack": "editar stack.",
   "afterI": "Después de que...",

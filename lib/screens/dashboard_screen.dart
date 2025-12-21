@@ -12,13 +12,22 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with WidgetsBindingObserver {
   late Box<Habit> habitBox;
+  bool _greetingVisible = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     habitBox = Hive.box<Habit>('habits_box');
+
+    // Animate greeting on first frame
+    _greetingVisible = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      setState(() => _greetingVisible = true);
+    });
 
     // Day 1: Add a dummy habit if the box is empty so you have something to see
     if (habitBox.isEmpty) {
@@ -34,6 +43,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // brief reset to re-run greeting animation
+      _animateGreeting();
+    }
+    super.didChangeAppLifecycleState(state);
+  }
+
+  void _animateGreeting() async {
+    setState(() => _greetingVisible = false);
+    await Future.delayed(const Duration(milliseconds: 180));
+    if (mounted) setState(() => _greetingVisible = true);
+  }
+
+  String _greeting(BuildContext context) {
+    final hour = DateTime.now().hour;
+    // Dawn considered 4:00 as start of morning
+    if (hour >= 4 && hour < 12)
+      return AppLocalizations.of(context)!.goodMorning;
+    if (hour >= 12 && hour < 17)
+      return AppLocalizations.of(context)!.goodAfternoon;
+    if (hour >= 17 && hour < 21)
+      return AppLocalizations.of(context)!.goodEvening;
+    return AppLocalizations.of(context)!.goodNight;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
@@ -42,12 +84,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.all(30.0),
-              child: Text(
-                AppLocalizations.of(context)!.goodMorning,
-                style: const TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w300,
-                  color: Color(0xFF2D2D2D),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 600),
+                opacity: _greetingVisible ? 1.0 : 0.0,
+                child: Text(
+                  _greeting(context),
+                  key: ValueKey(_greeting(context)),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w300,
+                    color: Color(0xFF2D2D2D),
+                  ),
                 ),
               ),
             ),

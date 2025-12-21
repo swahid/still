@@ -112,6 +112,24 @@ abstract class AppLocalizations {
   /// **'good morning.'**
   String get goodMorning;
 
+  /// No description provided for @goodAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'good afternoon.'**
+  String get goodAfternoon;
+
+  /// No description provided for @goodEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'good evening.'**
+  String get goodEvening;
+
+  /// No description provided for @goodNight.
+  ///
+  /// In en, this message translates to:
+  /// **'good night.'**
+  String get goodNight;
+
   /// No description provided for @newStack.
   ///
   /// In en, this message translates to:
