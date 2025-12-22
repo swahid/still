@@ -9,6 +9,7 @@ import 'package:still/widgets/habit_card.dart';
 import 'package:still/services/text_service.dart';
 import 'package:still/services/habit_service.dart';
 import 'package:still/widgets/morning_mist.dart';
+import 'package:still/widgets/success_overlay.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -236,6 +237,34 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  bool _isSuccessShowing = false;
+
+  void _checkDailySuccess() {
+    final habits = habitBox.values.toList();
+    final allDone = habits.isNotEmpty && habits.every((h) => h.isCompleted);
+
+    if (allDone) {
+      // Navigate to Success Screen with a Fade
+      Navigator.of(context).push(
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              SuccessGardenOverlay(
+                totalCompletions: habits.first.totalCompletions,
+              ),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+          transitionDuration: const Duration(milliseconds: 800),
+        ),
+      );
+
+      // Auto-return to dashboard after 5 seconds of calm
+      Future.delayed(const Duration(seconds: 5), () {
+        if (mounted) Navigator.pop(context);
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -360,6 +389,8 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   habit.lastCompleted = DateTime.now();
                                   habit.save();
                                   HabitService.addPoints(10);
+
+                                  _checkDailySuccess();
 
                                   // OFFLINE SYNC: Cancel today's reminder since it's already done
                                   NotificationService.cancelNotification(
