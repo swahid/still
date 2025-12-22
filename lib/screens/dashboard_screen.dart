@@ -1,9 +1,10 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // Added for System UI control
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:still/models/habit.dart';
 import 'package:still/screens/add_habit_screen.dart';
+import 'package:still/screens/forest_view_screen.dart'; // Added Forest View
 import 'package:still/services/notification_service.dart';
 import 'package:still/widgets/habit_card.dart';
 import 'package:still/services/text_service.dart';
@@ -30,46 +31,39 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _initApp();
     habitBox = Hive.box<Habit>('habits_box');
+    _initApp();
 
-    // Animate greeting on first frame
     _greetingVisible = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      setState(() => _greetingVisible = true);
-      // After initial greeting animation, check for dawn reset
+      if (mounted) setState(() => _greetingVisible = true);
       _maybeRunDawnReset();
     });
 
-    // Day 1: Add a dummy habit if the box is empty so you have something to see
     if (habitBox.isEmpty) {
       habitBox.add(
         Habit(
           trigger: "pour my morning coffee",
           action: "breathe deeply for 1 minute",
           dateCreated: DateTime.now(),
-          lastCompleted: DateTime.now(),
+          lastCompleted: DateTime.now().subtract(const Duration(days: 1)),
         ),
       );
     }
   }
 
   void _initApp() async {
-    // 1. Request the popup
     await NotificationService.requestPermissions();
 
-    // 2. Refresh our daily nudges for existing habits
-    // This ensures the hardware alarm is actually set
-    final box = Hive.box<Habit>('habits_box');
-    for (var habit in box.values) {
+    // Refresh offline daily nudges
+    for (var habit in habitBox.values) {
       if (!habit.isCompleted) {
         NotificationService.scheduleDailyNudge(habit);
       }
     }
-    // Listen for notification taps
+
     NotificationService.onNotifications.stream.listen((payload) {
-      print("User tapped notification for habit ID: $payload");
-      // You can navigate or trigger a specific animation here
+      debugPrint("User tapped notification for habit ID: $payload");
     });
   }
 
@@ -82,9 +76,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // brief reset to re-run greeting animation
       _animateGreeting();
-      // When app resumes, check for possible dawn reset
       _maybeRunDawnReset();
     }
     super.didChangeAppLifecycleState(state);
@@ -99,13 +91,11 @@ class _DashboardScreenState extends State<DashboardScreen>
       _mistCompleter = Completer<void>();
       setState(() => _showMist = true);
 
-      // Wait for mist animation to signal completion (or timeout)
       await _mistCompleter!.future.timeout(
         const Duration(seconds: 3),
         onTimeout: () {},
       );
 
-      // Apply resets: set isCompleted=false and save
       for (var h in _pendingResets) {
         h.isCompleted = false;
         h.save();
@@ -119,12 +109,10 @@ class _DashboardScreenState extends State<DashboardScreen>
       });
 
       if (result.streakBroken) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Streak updated')));
+        _showStreakGuardDialog();
       }
     } catch (e) {
-      // ignore errors here — we don't want to crash on dawn checks
+      debugPrint("Dawn reset error: $e");
     }
   }
 
@@ -134,28 +122,33 @@ class _DashboardScreenState extends State<DashboardScreen>
 
     final restore = await showDialog<bool>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Streak Guard'),
-          content: Text(
-            points >= cost
-                ? 'Looks like your streak may have been broken. Spend $cost 🍃 to restore it?'
-                : 'Your streak may have been broken. Restore for $cost 🍃 (not enough leaves).',
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text(
+          'Streak Guard',
+          style: TextStyle(fontWeight: FontWeight.w300),
+        ),
+        content: Text(
+          points >= cost
+              ? 'Your streak may have been broken. Spend $cost 🍃 to restore it?'
+              : 'Your streak was broken. You need $cost 🍃 to restore it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Keep it', style: TextStyle(color: Colors.grey)),
           ),
-          actions: [
+          if (points >= cost)
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Keep it'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text(
+                'Restore',
+                style: TextStyle(color: Color(0xFF8FBC8F)),
+              ),
             ),
-            TextButton(
-              onPressed: points >= cost
-                  ? () => Navigator.of(context).pop(true)
-                  : null,
-              child: Text('Restore ($cost 🍃)'),
-            ),
-          ],
-        );
-      },
+        ],
+      ),
     );
 
     if (restore == true) {
@@ -165,48 +158,60 @@ class _DashboardScreenState extends State<DashboardScreen>
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('Streak restored')));
-      } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Not enough leaves')));
       }
     }
   }
 
   void _animateGreeting() async {
+    if (!mounted) return;
     setState(() => _greetingVisible = false);
     await Future.delayed(const Duration(milliseconds: 180));
     if (mounted) setState(() => _greetingVisible = true);
   }
 
-  String _greeting(BuildContext context) {
-    final hour = DateTime.now().hour;
-    // Dawn considered 4:00 as start of morning
-    if (hour >= 4 && hour < 12) {
-      return TextService.get('goodMorning');
-    } else if (hour >= 12 && hour < 17) {
-      return TextService.get('goodAfternoon');
-    } else if (hour >= 17 && hour < 21) {
-      return TextService.get('goodEvening');
+  void _checkDailySuccess() {
+    final habits = habitBox.values.toList();
+    final allDone = habits.isNotEmpty && habits.every((h) => h.isCompleted);
+
+    if (allDone) {
+      HapticFeedback.mediumImpact(); // Subtle vibration for accomplishment
+
+      Navigator.of(context).push(
+        PageRouteBuilder(
+          pageBuilder: (context, animation, secondaryAnimation) =>
+              SuccessGardenOverlay(
+                totalCompletions: habits.fold(
+                  0,
+                  (sum, h) => sum + h.totalCompletions,
+                ),
+              ),
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return FadeTransition(opacity: animation, child: child);
+          },
+          transitionDuration: const Duration(milliseconds: 1000),
+        ),
+      );
+
+      Future.delayed(const Duration(seconds: 5), () {
+        if (mounted && Navigator.of(context).canPop()) {
+          Navigator.pop(context);
+        }
+      });
     }
-    return TextService.get('goodNight');
   }
 
   Widget _greetingWidget(BuildContext context) {
     final hour = DateTime.now().hour;
-    String title;
-    String subtitle;
+    String title = TextService.get('goodMorning');
+    String subtitle = TextService.get('stillMorning');
 
-    if (hour >= 4 && hour < 12) {
-      title = TextService.get('goodMorning');
-      subtitle = TextService.get('stillMorning');
-    } else if (hour >= 12 && hour < 17) {
+    if (hour >= 12 && hour < 17) {
       title = TextService.get('goodAfternoon');
       subtitle = TextService.get('stillAfternoon');
     } else if (hour >= 17 && hour < 21) {
       title = TextService.get('goodEvening');
       subtitle = TextService.get('stillEvening');
-    } else {
+    } else if (hour >= 21 || hour < 4) {
       title = TextService.get('goodNight');
       subtitle = TextService.get('stillNight');
     }
@@ -216,7 +221,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       children: [
         Text(
           title,
-          key: ValueKey('greeting_$hour'),
           style: const TextStyle(
             fontSize: 28,
             fontWeight: FontWeight.w300,
@@ -237,37 +241,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  bool _isSuccessShowing = false;
-
-  void _checkDailySuccess() {
-    final habits = habitBox.values.toList();
-    final allDone = habits.isNotEmpty && habits.every((h) => h.isCompleted);
-
-    if (allDone) {
-      // Navigate to Success Screen with a Fade
-      Navigator.of(context).push(
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              SuccessGardenOverlay(
-                totalCompletions: habits.first.totalCompletions,
-              ),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          transitionDuration: const Duration(milliseconds: 800),
-        ),
-      );
-
-      // Auto-return to dashboard after 5 seconds of calm
-      Future.delayed(const Duration(seconds: 5), () {
-        if (mounted) Navigator.pop(context);
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFFBFBFB),
       body: SafeArea(
         child: Stack(
           children: [
@@ -275,7 +252,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.all(30.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 30.0,
+                    vertical: 20,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -286,6 +266,21 @@ class _DashboardScreenState extends State<DashboardScreen>
                           child: _greetingWidget(context),
                         ),
                       ),
+                      // Forest View Entry Point
+                      IconButton(
+                        icon: const Icon(
+                          Icons.filter_vintage_outlined,
+                          color: Color(0xFF8DA399),
+                          size: 28,
+                        ),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const ForestViewScreen(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       ValueListenableBuilder(
                         valueListenable: Hive.box('settings').listenable(),
                         builder: (context, Box settings, _) {
@@ -296,7 +291,6 @@ class _DashboardScreenState extends State<DashboardScreen>
                             '$points 🍃',
                             style: const TextStyle(
                               fontSize: 16,
-                              fontWeight: FontWeight.w400,
                               color: Color(0xFF6E6E6E),
                             ),
                           );
@@ -309,67 +303,23 @@ class _DashboardScreenState extends State<DashboardScreen>
                   child: ValueListenableBuilder(
                     valueListenable: habitBox.listenable(),
                     builder: (context, Box<Habit> box, _) {
-                      final habits = box.values.cast<Habit>().toList();
-                      // Put active (not completed) habits first, then completed ones
-                      habits.sort((a, b) {
-                        if (a.isCompleted == b.isCompleted) return 0;
-                        return a.isCompleted ? 1 : -1;
-                      });
+                      final habits = box.values.toList();
+                      habits.sort(
+                        (a, b) => a.isCompleted == b.isCompleted
+                            ? 0
+                            : (a.isCompleted ? 1 : -1),
+                      );
 
                       return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 100),
                         itemCount: habits.length,
                         itemBuilder: (context, index) {
                           final habit = habits[index];
-
                           return Dismissible(
                             key: Key('habit_${habit.key}'),
-                            direction: DismissDirection.horizontal,
-                            confirmDismiss: (direction) async {
-                              if (direction == DismissDirection.startToEnd) {
-                                // Swipe right: mark complete but do not remove
-                                if (!habit.isCompleted) {
-                                  habit.isCompleted = true;
-                                  habit.lastCompleted = DateTime.now();
-                                  habit.save();
-                                  HabitService.addPoints(10);
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        TextService.get('stackCompleted'),
-                                      ),
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                                }
-                                return false; // Cancel the dismiss (keeps item)
-                              }
-
-                              // For endToStart (swipe left): delete and allow dismissal
-                              if (direction == DismissDirection.endToStart) {
-                                await habit.delete();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      TextService.get('stackRemoved'),
-                                    ),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                                return true;
-                              }
-
-                              return false;
-                            },
+                            direction: DismissDirection.endToStart,
+                            onDismissed: (_) => habit.delete(),
                             background: Container(
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.only(left: 30),
-                              color: Colors.green[50],
-                              child: const Icon(
-                                Icons.check_circle_outline,
-                                color: Colors.green,
-                              ),
-                            ),
-                            secondaryBackground: Container(
                               alignment: Alignment.centerRight,
                               padding: const EdgeInsets.only(right: 30),
                               color: Colors.red[50],
@@ -379,26 +329,26 @@ class _DashboardScreenState extends State<DashboardScreen>
                               ),
                             ),
                             child: HabitCard(
+                              habit: habit,
                               trigger: habit.trigger,
                               action: habit.action,
                               isCompleted: habit.isCompleted,
-                              habit: habit,
                               onComplete: () {
                                 if (!habit.isCompleted) {
-                                  habit.isCompleted = true;
-                                  habit.lastCompleted = DateTime.now();
-                                  habit.save();
-                                  HabitService.addPoints(10);
+                                  setState(() {
+                                    habit.isCompleted = true;
+                                    habit.totalCompletions += 1;
+                                    habit.lastCompleted = DateTime.now();
+                                    habit.save();
+                                  });
 
-                                  _checkDailySuccess();
-
-                                  // OFFLINE SYNC: Cancel today's reminder since it's already done
+                                  HabitService.addPoints(20);
                                   NotificationService.cancelNotification(
                                     habit.key as int,
                                   );
-
-                                  // Reschedule for tomorrow morning automatically
                                   NotificationService.scheduleDailyNudge(habit);
+
+                                  _checkDailySuccess();
                                 }
                               },
                             ),
@@ -413,26 +363,20 @@ class _DashboardScreenState extends State<DashboardScreen>
             if (_showMist)
               Positioned.fill(
                 child: MorningMist(
-                  onComplete: () {
-                    if (!(_mistCompleter?.isCompleted ?? true))
-                      _mistCompleter?.complete();
-                  },
+                  onComplete: () => _mistCompleter?.complete(),
                 ),
               ),
           ],
         ),
       ),
-      // Inside Scaffold of DashboardScreen
       floatingActionButton: FloatingActionButton(
         backgroundColor: const Color(0xFF8FBC8F),
         elevation: 2,
         shape: const CircleBorder(),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AddHabitScreen()),
-          );
-        },
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const AddHabitScreen()),
+        ),
         child: const Icon(Icons.add, color: Colors.white),
       ),
     );
