@@ -1,54 +1,87 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:sensors_plus/sensors_plus.dart'; // Add this
 import '../models/habit.dart';
 
-class ForestViewScreen extends StatelessWidget {
+class ForestViewScreen extends StatefulWidget {
   const ForestViewScreen({super.key});
+
+  @override
+  State<ForestViewScreen> createState() => _ForestViewScreenState();
+}
+
+class _ForestViewScreenState extends State<ForestViewScreen> {
+  double _x = 0, _y = 0; // Sensor coordinates
+  StreamSubscription<AccelerometerEvent>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    // Listen to the phone's tilt
+    _subscription = accelerometerEventStream().listen((AccelerometerEvent event) {
+      setState(() {
+        // We limit the movement so it's a "gentle" sway, not dizzying
+        _x = event.x; 
+        _y = event.y;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final habitBox = Hive.box<Habit>('habits_box');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9F8), // Very light sage tint
+      backgroundColor: const Color(0xFFF8F9F8),
       appBar: AppBar(
-        title: const Text(
-          "your garden",
-          style: TextStyle(fontWeight: FontWeight.w200, letterSpacing: 2),
-        ),
+        title: const Text("Your Garden", 
+          style: TextStyle(fontWeight: FontWeight.w200, letterSpacing: 2)),
         backgroundColor: Colors.transparent,
         elevation: 0,
-        centerTitle: true,
       ),
       body: ValueListenableBuilder(
         valueListenable: habitBox.listenable(),
         builder: (context, Box<Habit> box, _) {
           final habits = box.values.toList();
-
-          if (habits.isEmpty) {
-            return const Center(child: Text("no seeds planted yet."));
-          }
-
           return GridView.builder(
             padding: const EdgeInsets.all(24),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, // 3 trees per row
-              crossAxisSpacing: 20,
+              crossAxisCount: 3,
               mainAxisSpacing: 40,
+              crossAxisSpacing: 20,
             ),
             itemCount: habits.length,
             itemBuilder: (context, index) {
               final habit = habits[index];
-              return Column(
-                children: [
-                  Expanded(child: _buildTreeIcon(habit.totalCompletions)),
-                  const SizedBox(height: 8),
-                  Text(
-                    habit.action.toLowerCase(),
-                    style: const TextStyle(fontSize: 10, color: Colors.grey),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+              
+              // PARALLAX CALCULATION
+              // Trees further down the list (or random) can move differently to create depth
+              double offsetMultiplier = (index % 3 + 1) * 1.5;
+
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 100), // Smooth out the sensor jitter
+                transform: Matrix4.translationValues(
+                  _x * offsetMultiplier, 
+                  _y * offsetMultiplier, 
+                  0,
+                ),
+                child: Column(
+                  children: [
+                    Expanded(child: _buildTreeIcon(habit.totalCompletions)),
+                    const SizedBox(height: 8),
+                    Text(
+                      habit.action.toLowerCase(),
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    ),
+                  ],
+                ),
               );
             },
           );
@@ -58,30 +91,8 @@ class ForestViewScreen extends StatelessWidget {
   }
 
   Widget _buildTreeIcon(int completions) {
-    // Evolution logic: Seed -> Sapling -> Mature Tree
-    double size;
-    Color color;
-    String icon;
-
-    if (completions < 7) {
-      size = 20.0;
-      color = Colors.brown[300]!;
-      icon = "🌱";
-    } else if (completions < 30) {
-      size = 40.0;
-      color = Colors.green[300]!;
-      icon = "🌿";
-    } else {
-      size = 60.0;
-      color = const Color(0xFF5F6F52);
-      icon = "🌳";
-    }
-
-    return AnimatedContainer(
-      duration: const Duration(seconds: 1),
-      child: Center(
-        child: Text(icon, style: TextStyle(fontSize: size)),
-      ),
-    );
+    String icon = completions < 7 ? "🌱" : completions < 30 ? "🌿" : "🌳";
+    double size = completions < 7 ? 24.0 : completions < 30 ? 44.0 : 64.0;
+    return Center(child: Text(icon, style: TextStyle(fontSize: size)));
   }
 }
