@@ -91,4 +91,42 @@ class NotificationService {
   static Future cancelNotification(int id) async {
     await _notifications.cancel(id);
   }
+
+  static Future<void> requestPermissions() async {
+    // For Android 13+
+    final androidImplementation = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+
+    if (androidImplementation != null) {
+      await androidImplementation.requestNotificationsPermission();
+    }
+
+    // For iOS
+    await _notifications
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >()
+        ?.requestPermissions(alert: true, badge: true, sound: true);
+  }
+
+  static Future<void> showInstantTestNotification() async {
+    const androidDetails = AndroidNotificationDetails(
+      'test_channel',
+      'Test Notifications',
+      importance: Importance.max,
+      priority: Priority.high,
+      showWhen: true,
+    );
+
+    const notificationDetails = NotificationDetails(android: androidDetails);
+
+    await _notifications.show(
+      0, // ID
+      'Still Test',
+      'If you see this, the system is working!',
+      notificationDetails,
+    );
+  }
 }

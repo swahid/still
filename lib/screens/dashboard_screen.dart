@@ -29,6 +29,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _initApp();
     habitBox = Hive.box<Habit>('habits_box');
 
     // Animate greeting on first frame
@@ -37,12 +38,6 @@ class _DashboardScreenState extends State<DashboardScreen>
       setState(() => _greetingVisible = true);
       // After initial greeting animation, check for dawn reset
       _maybeRunDawnReset();
-    });
-
-    // Listen for notification taps
-    NotificationService.onNotifications.stream.listen((payload) {
-      print("User tapped notification for habit ID: $payload");
-      // You can navigate or trigger a specific animation here
     });
 
     // Day 1: Add a dummy habit if the box is empty so you have something to see
@@ -56,6 +51,25 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       );
     }
+  }
+
+  void _initApp() async {
+    // 1. Request the popup
+    await NotificationService.requestPermissions();
+
+    // 2. Refresh our daily nudges for existing habits
+    // This ensures the hardware alarm is actually set
+    final box = Hive.box<Habit>('habits_box');
+    for (var habit in box.values) {
+      if (!habit.isCompleted) {
+        NotificationService.scheduleDailyNudge(habit);
+      }
+    }
+    // Listen for notification taps
+    NotificationService.onNotifications.stream.listen((payload) {
+      print("User tapped notification for habit ID: $payload");
+      // You can navigate or trigger a specific animation here
+    });
   }
 
   @override
@@ -348,8 +362,10 @@ class _DashboardScreenState extends State<DashboardScreen>
                                   HabitService.addPoints(10);
 
                                   // OFFLINE SYNC: Cancel today's reminder since it's already done
-                                  NotificationService.cancelNotification(habit.key as int);
-                                  
+                                  NotificationService.cancelNotification(
+                                    habit.key as int,
+                                  );
+
                                   // Reschedule for tomorrow morning automatically
                                   NotificationService.scheduleDailyNudge(habit);
                                 }

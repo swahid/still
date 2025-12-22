@@ -54,6 +54,7 @@ class _AddHabitScreenState extends State<AddHabitScreen> {
         habitBox.add(newHabit);
 
         // Reschedule for tomorrow morning automatically
+        // await NotificationService.showInstantTestNotification();
         NotificationService.scheduleDailyNudge(newHabit);
       }
 
